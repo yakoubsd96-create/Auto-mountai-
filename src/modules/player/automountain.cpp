@@ -180,8 +180,12 @@ void AutoMountainModule::tick(void* rawPlayer) {
     m_lastFace = face;
     m_hasLast = true;
     m_wait = 4;
-    build(m_gameMode, &block, face, 0);
+    if (!m_swing) {
+        m_swing = reinterpret_cast<SwingFn>(
+            bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LocalPlayerSwing));
+    }
     if (m_swing) m_swing(rawPlayer, kSwingSourceBuild);
+    build(m_gameMode, &block, face, 0);
 }
 
 void AutoMountainModule::loadConfig(const nlohmann::json& j) {
