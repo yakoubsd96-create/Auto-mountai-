@@ -6,7 +6,7 @@ permissions:
 on:
   push:
     branches: [main, master]
-    tags: ['v1.0.2']
+    tags: ['v1.0.3']
   pull_request:
   workflow_dispatch:
 
@@ -36,7 +36,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Levipack release
-        if: github.ref == 'refs/tags/v1.0.2'
+        if: github.ref == 'refs/tags/v1.0.3'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

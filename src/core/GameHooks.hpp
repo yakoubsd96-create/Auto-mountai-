@@ -5,5 +5,6 @@ namespace bedrocktools::core::gamehooks {
 bool install();
 void uninstall();
 void* clientInstance();
+void setBlockBreakingBlocked(bool blocked);
 
 }

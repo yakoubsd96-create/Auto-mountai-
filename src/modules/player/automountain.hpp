@@ -9,6 +9,7 @@ class AutoMountainModule : public Module {
 public:
     AutoMountainModule();
     void onInit() override;
+    void onEnable() override;
     void onDisable() override;
     void loadConfig(const nlohmann::json& j) override;
     void saveConfig(nlohmann::json& j) override;
@@ -44,5 +45,5 @@ private:
     bool m_rapidSwitch = true;
 
     int m_cps = 14;
-    int m_lookDownAngle = 50;
+    int m_lookDownAngle = 80;
 };

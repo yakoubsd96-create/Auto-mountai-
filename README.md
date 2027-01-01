@@ -23,6 +23,8 @@ The source is public so people can study how a real LeviLauncher mod is structur
 
 **Player:** AutoGG, AutoSprint, Auto Mountain, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer
 
+When Auto Mountain is enabled, block breaking/mining is suppressed. It only places on the top face of a block in your own column when you aim nearly straight down.
+
 **Misc:** Chat Timestamps, CPS Limiter, ForceGlobalRP, Hive Utils, No Disconnect, No Touch Border
 
 ## System Requirements

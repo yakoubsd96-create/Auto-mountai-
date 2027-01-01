@@ -65,6 +65,7 @@ ScreenFn chatOpenOriginal = nullptr;
 ScreenFn chatCloseOriginal = nullptr;
 EglSwapBuffersFn swapBuffersOriginal = nullptr;
 std::atomic<void*> currentClientInstance = nullptr;
+std::atomic_bool blockBreakingBlocked = false;
 std::array<bedrocktools::hooks::Handle, 26> handles{};
 std::size_t handleCount = 0;
 std::mutex installMutex;
@@ -143,6 +144,10 @@ void tickDetour(void* actor) {
 }
 
 bool gameModeStartDestroyBlockDetour(void* gameMode, const void* position, std::uint8_t face, bool* destroyed) {
+    if (blockBreakingBlocked.load(std::memory_order_relaxed)) {
+        if (destroyed) *destroyed = false;
+        return false;
+    }
     GameModeActionScope scope{GameModeType::GameMode, gameMode};
     const bool result = gameModeStartDestroyBlockOriginal ? gameModeStartDestroyBlockOriginal(gameMode, position, face, destroyed) : false;
     scope.publish(GameModeAction::StartDestroyBlock);
@@ -150,6 +155,10 @@ bool gameModeStartDestroyBlockDetour(void* gameMode, const void* position, std::
 }
 
 bool survivalModeStartDestroyBlockDetour(void* gameMode, const void* position, std::uint8_t face, bool* destroyed) {
+    if (blockBreakingBlocked.load(std::memory_order_relaxed)) {
+        if (destroyed) *destroyed = false;
+        return false;
+    }
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const bool result = survivalModeStartDestroyBlockOriginal ? survivalModeStartDestroyBlockOriginal(gameMode, position, face, destroyed) : false;
     scope.publish(GameModeAction::StartDestroyBlock);
@@ -398,6 +407,7 @@ bool install() {
 
 void uninstall() {
     std::lock_guard lock(installMutex);
+    blockBreakingBlocked.store(false, std::memory_order_relaxed);
     unhookClientUpdate();
     for (std::size_t i = 0; i < handleCount; ++i) {
         if (handles[i]) bedrocktools::hooks::remove(handles[i]);
@@ -411,6 +421,10 @@ void uninstall() {
 
 void* clientInstance() {
     return currentClientInstance.load(std::memory_order_acquire);
+}
+
+void setBlockBreakingBlocked(bool blocked) {
+    blockBreakingBlocked.store(blocked, std::memory_order_relaxed);
 }
 
 }

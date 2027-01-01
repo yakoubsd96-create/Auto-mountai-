@@ -1,10 +1,12 @@
 #include "automountain.hpp"
 
+#include "core/GameHooks.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
 #include <bedrocktools/sdk/world/Actor.hpp>
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -18,7 +20,7 @@ constexpr std::size_t kStackBlock = 0x18;     // Block* in ItemStack
 constexpr std::size_t kHitFace = 28;          // uint8 in HitResult
 constexpr std::size_t kHitBlock = 32;         // BlockPos in HitResult
 constexpr int kHitTile = 0;
-constexpr std::uint8_t kFaceDown = 0;
+constexpr std::uint8_t kFaceUp = 1;
 constexpr std::uint8_t kSwingSourceBuild = 1;
 constexpr int kHotbarSize = 9;
 
@@ -29,7 +31,7 @@ T& at(void* object, std::size_t offset) {
 }
 
 AutoMountainModule::AutoMountainModule()
-    : Module("Auto Mountain", "Look down to build where the crosshair points. Place one block by hand first.") {}
+    : Module("Auto Mountain", "Build only on the block directly below while looking down; block breaking is disabled while active.") {}
 
 void AutoMountainModule::onInit() {
     using bedrocktools::memory::SignatureId;
@@ -53,7 +55,12 @@ void AutoMountainModule::onInit() {
     });
 }
 
+void AutoMountainModule::onEnable() {
+    bedrocktools::core::gamehooks::setBlockBreakingBlocked(true);
+}
+
 void AutoMountainModule::onDisable() {
+    bedrocktools::core::gamehooks::setBlockBreakingBlocked(false);
     reset();
 }
 
@@ -134,7 +141,27 @@ void AutoMountainModule::tick(void* rawPlayer) {
         return;
     }
 
-    // Switch to a block as soon as you look down.
+    auto* level = player->level();
+    void* hit = level ? m_getHitResult(level) : nullptr;
+    if (!hit || at<int>(hit, sdk::offsets::HitResult::mType) != kHitTile) {
+        restoreSlot(rawPlayer);
+        return;
+    }
+    const auto face = at<std::uint8_t>(hit, kHitFace);
+    if (face != kFaceUp) {
+        restoreSlot(rawPlayer);
+        return;
+    }
+    const auto block = at<sdk::BlockPos>(hit, kHitBlock);
+    const auto position = player->position();
+    if (block.x != static_cast<int>(std::floor(position.x)) ||
+        block.z != static_cast<int>(std::floor(position.z)) ||
+        block.y >= static_cast<int>(std::floor(position.y))) {
+        restoreSlot(rawPlayer);
+        return;
+    }
+
+    // Only switch slots after the crosshair confirms the block directly beneath the player.
     const bool hasBlockInHand = selectBlockSlot(rawPlayer);
     if (!m_rapidSwitch) m_previousSlot = -1;
 
@@ -142,14 +169,6 @@ void AutoMountainModule::tick(void* rawPlayer) {
     m_credit = std::min(m_credit + static_cast<float>(m_cps) / 20.0f, 2.0f);
     if (m_wait > 0) --m_wait;
     if (m_credit < 1.0f) return;
-
-    // Read the crosshair again for every block, so nothing is planned from an old position.
-    auto* level = player->level();
-    void* hit = level ? m_getHitResult(level) : nullptr;
-    if (!hit || at<int>(hit, sdk::offsets::HitResult::mType) != kHitTile) return;
-    const auto face = at<std::uint8_t>(hit, kHitFace);
-    if (face == kFaceDown || face > 5) return;
-    const auto block = at<sdk::BlockPos>(hit, kHitBlock);
 
     // The crosshair may not have updated yet: do not click the same face twice in a row.
     if (m_hasLast && m_wait > 0 && face == m_lastFace &&
@@ -167,7 +186,7 @@ void AutoMountainModule::tick(void* rawPlayer) {
 
 void AutoMountainModule::loadConfig(const nlohmann::json& j) {
     if (j.contains("m_cps")) m_cps = std::clamp(j["m_cps"].get<int>(), 1, 14);
-    if (j.contains("m_lookDownAngle")) m_lookDownAngle = std::clamp(j["m_lookDownAngle"].get<int>(), 30, 85);
+    if (j.contains("m_lookDownAngle")) m_lookDownAngle = std::clamp(j["m_lookDownAngle"].get<int>(), 80, 89);
     if (j.contains("m_rapidSwitch")) m_rapidSwitch = j["m_rapidSwitch"].get<bool>();
     Module::loadConfig(j);
 }

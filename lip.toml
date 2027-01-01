@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/yakoubsd96-create/Auto-mountai-"
-version = "1.0.2"
+version = "1.0.3"
 
 [info]
 name = "AutoMountain"
