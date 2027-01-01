@@ -1,0 +1,50 @@
+name: Build
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v1.0.2']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+
+      - name: Build and package
+        run: |
+          xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
+          xmake -y
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoMountain-levipack
+          path: build/android/arm64-v8a/release/AutoMountain.levipack
+          if-no-files-found: error
+
+      - name: Publish Levipack release
+        if: github.ref == 'refs/tags/v1.0.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          levipack="build/android/arm64-v8a/release/AutoMountain.levipack"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${levipack}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "${levipack}" \
+              --title "AutoMountain ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

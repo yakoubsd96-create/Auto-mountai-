@@ -1,0 +1,30 @@
+#pragma once
+
+#include "../Module.hpp"
+#include <bedrocktools/sdk/Types.hpp>
+#include <string>
+
+class HitboxModule : public Module {
+public:
+    HitboxModule();
+    ~HitboxModule() override;
+
+    void onInit() override;
+    void onEnable() override;
+    void onDisable() override;
+    void loadConfig(const nlohmann::json& j) override;
+    void saveConfig(nlohmann::json& j) override;
+
+
+    bool showEntities = true;
+    bool showPlayers = true;
+    bool showSelf = true;
+    bool showEyeLine = true;
+    bool showLookLine = true;
+    float lookLineLength = 2.0f;
+
+
+    uint32_t hitboxColor = 0xFFFFFFFF;
+    uint32_t eyeLineColor = 0xFFFF0000;
+    uint32_t lookLineColor = 0xFF0000FF;
+};
